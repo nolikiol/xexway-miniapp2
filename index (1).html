@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>XexWay VPN</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --bg: #eef3fb; --surface: #ffffff; --surface2: #f4f7fd;
+    --border: #e2e9f4; --accent: #5b6cff; --accent2: #7c8cff;
+    --green: #1fc77d; --red: #ff5e6c; --text: #1a2138; --muted: #818aa3;
+    --radius: 18px; --shadow: 0 4px 20px -10px rgba(40,60,120,0.25);
+  }
+  body.dark {
+    --bg: #120e1f; --surface: #1c1630; --surface2: #251d3d;
+    --border: rgba(255,255,255,0.06); --accent: #8b6cff; --accent2: #b3a4ff;
+    --green: #2fd39a; --red: #ff6b7d; --text: #f1edfb; --muted: #8a82a8;
+    --shadow: 0 4px 24px -12px rgba(0,0,0,0.6);
+  }
+
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+    min-height: 100vh; padding-bottom: 84px; overflow-x: hidden;
+    transition: background .3s, color .3s;
+  }
+
+  .header { padding: 22px 20px 4px; display: flex; align-items: center; justify-content: space-between; }
+  .logo { display: flex; align-items: center; gap: 11px; }
+  .logo-icon {
+    width: 38px; height: 38px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px;
+  }
+  .logo-name { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+  .logo-name span { color: var(--accent2); }
+  .header-right { display: flex; align-items: center; gap: 10px; }
+  .status-badge {
+    background: color-mix(in srgb, var(--green) 14%, transparent);
+    color: var(--green); font-size: 12px; font-weight: 600;
+    padding: 6px 12px; border-radius: 20px;
+    border: 1px solid color-mix(in srgb, var(--green) 25%, transparent);
+  }
+  .theme-toggle {
+    width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--muted); font-size: 16px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; transition: .2s;
+  }
+  .theme-toggle:active { transform: scale(0.92); }
+
+  .balance-card {
+    margin: 18px 16px 0;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+    border-radius: var(--radius); padding: 22px; position: relative; overflow: hidden;
+    color: #fff; box-shadow: 0 12px 30px -14px var(--accent);
+  }
+  .balance-card::before {
+    content: ''; position: absolute; top: -50px; right: -50px;
+    width: 140px; height: 140px;
+    background: radial-gradient(circle, rgba(255,255,255,0.22) 0%, transparent 70%); border-radius: 50%;
+  }
+  .balance-label { font-size: 12px; color: rgba(255,255,255,0.8); font-weight: 500; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .balance-amount { font-size: 34px; font-weight: 800; letter-spacing: -1px; margin-bottom: 18px; }
+  .balance-amount span { font-size: 18px; font-weight: 400; color: rgba(255,255,255,0.7); margin-left: 4px; }
+  .balance-meta { display: flex; gap: 26px; }
+  .balance-meta-label { font-size: 11px; color: rgba(255,255,255,0.6); margin-bottom: 3px; }
+  .balance-meta-value { font-size: 14px; font-weight: 600; color: #fff; }
+
+  .section { padding: 22px 16px 0; }
+  .section-title { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 12px; }
+
+  .key-card { background: var(--surface); border-radius: var(--radius); padding: 18px; border: 1px solid var(--border); margin-bottom: 12px; box-shadow: var(--shadow); }
+  .key-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .key-name { font-size: 15px; font-weight: 600; }
+  .key-status { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .dot.green { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .dot.red { background: var(--red); }
+  .key-url {
+    background: var(--surface2); border-radius: 12px; padding: 11px 13px; font-size: 11px;
+    color: var(--muted); font-family: monospace; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; margin-bottom: 12px; border: 1px solid var(--border);
+  }
+  .key-actions { display: flex; gap: 8px; }
+  .btn { flex: 1; padding: 11px; border-radius: 12px; border: none; font-size: 13px; font-weight: 600; cursor: pointer; transition: .15s; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn:active { transform: scale(0.97); }
+  .btn-copy { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-connect { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; }
+  .key-expires { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .key-expires-text { font-size: 12px; color: var(--muted); }
+  .key-expires-date { font-size: 12px; font-weight: 600; color: var(--accent); }
+
+  /* Empty state */
+  .empty {
+    text-align: center; padding: 50px 24px 40px; color: var(--muted);
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+  }
+  .empty-icon { font-size: 46px; margin-bottom: 16px; }
+  .empty-text { font-size: 16px; margin-bottom: 6px; color: var(--text); font-weight: 700; }
+  .empty-sub { font-size: 13px; line-height: 1.5; margin-bottom: 22px; }
+  .empty-btn {
+    padding: 13px 26px; border-radius: 14px; border: none;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff; font-size: 14px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 10px 24px -12px var(--accent); transition: .15s;
+  }
+  .empty-btn:active { transform: scale(0.97); }
+
+  .plans { display: flex; flex-direction: column; gap: 11px; }
+  .plan-card {
+    background: var(--surface); border-radius: var(--radius); padding: 17px;
+    border: 1.5px solid var(--border); display: flex; align-items: center; justify-content: space-between;
+    cursor: pointer; transition: .18s; position: relative; box-shadow: var(--shadow);
+  }
+  .plan-card.selected { border-color: var(--accent); }
+  .plan-card.popular { border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+  .popular-badge {
+    position: absolute; top: -1px; right: 14px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff; font-size: 10px; font-weight: 700; padding: 4px 11px;
+    border-radius: 0 0 9px 9px; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .plan-name { font-size: 15px; font-weight: 700; margin-bottom: 3px; }
+  .plan-desc { font-size: 12px; color: var(--muted); }
+  .plan-price { text-align: right; }
+  .plan-amount { font-size: 21px; font-weight: 800; color: var(--accent); }
+  .plan-period { font-size: 11px; color: var(--muted); }
+  .plan-old { font-size: 12px; color: var(--muted); text-decoration: line-through; }
+
+  .buy-btn {
+    width: 100%; margin-top: 18px; padding: 16px; border-radius: var(--radius); border: none;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; transition: .15s;
+    letter-spacing: -0.3px; box-shadow: 0 10px 26px -12px var(--accent);
+  }
+  .buy-btn:active { transform: scale(0.98); }
+  .buy-btn:disabled { opacity: 0.4; box-shadow: none; }
+
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(20px); border-top: 1px solid var(--border);
+    display: flex; padding: 10px 0 max(10px, env(safe-area-inset-bottom)); z-index: 100;
+  }
+  .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0; cursor: pointer; transition: .15s; }
+  .nav-icon { font-size: 22px; opacity: .55; transition: .2s; }
+  .nav-label { font-size: 10px; font-weight: 500; color: var(--muted); }
+  .nav-item.active .nav-label { color: var(--accent); }
+  .nav-item.active .nav-icon { opacity: 1; }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  .toast {
+    position: fixed; bottom: 94px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--surface); color: var(--text); padding: 11px 22px; border-radius: 22px;
+    font-size: 13px; font-weight: 500; border: 1px solid var(--border); box-shadow: var(--shadow);
+    opacity: 0; transition: .25s; white-space: nowrap; z-index: 200; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-icon">🛡</div>
+    <div class="logo-name">Xex<span>Way</span></div>
+  </div>
+  <div class="header-right">
+    <div class="status-badge" id="statusBadge" style="display:none">● Активен</div>
+    <button class="theme-toggle" id="themeBtn">☀</button>
+  </div>
+</div>
+
+<!-- КЛЮЧИ -->
+<div class="tab-content active" id="tab-keys">
+  <div class="section">
+    <div class="section-title">Мои ключи</div>
+    <div id="keys-list"></div>
+  </div>
+</div>
+
+<!-- БАЛАНС / ТАРИФЫ -->
+<div class="tab-content" id="tab-balance">
+  <div class="balance-card">
+    <div class="balance-label">Баланс</div>
+    <div class="balance-amount">0 <span>₽</span></div>
+    <div class="balance-meta">
+      <div class="balance-meta-item">
+        <div class="balance-meta-label">Подписка до</div>
+        <div class="balance-meta-value" id="sub-expire">—</div>
+      </div>
+      <div class="balance-meta-item">
+        <div class="balance-meta-label">Статус</div>
+        <div class="balance-meta-value" id="sub-status">Нет подписки</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Тарифы</div>
+    <div class="plans">
+      <div class="plan-card" onclick="selectPlan(this, 1, 89)">
+        <div class="plan-info">
+          <div class="plan-name">1 месяц</div>
+          <div class="plan-desc">Безлимитный трафик</div>
+        </div>
+        <div class="plan-price">
+          <div class="plan-amount">89₽</div>
+          <div class="plan-period">/ месяц</div>
+        </div>
+      </div>
+
+      <div class="plan-card popular" onclick="selectPlan(this, 3, 80)">
+        <div class="popular-badge">Выгодно</div>
+        <div class="plan-info">
+          <div class="plan-name">3 месяца</div>
+          <div class="plan-desc">Экономия 27₽</div>
+        </div>
+        <div class="plan-price">
+          <div class="plan-old">267₽</div>
+          <div class="plan-amount">240₽</div>
+          <div class="plan-period">за 3 мес.</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="buy-btn" id="buy-btn" disabled onclick="buy()">Выбери тариф</button>
+  </div>
+</div>
+
+<!-- Bottom nav -->
+<div class="bottom-nav">
+  <div class="nav-item active" id="nav-keys" onclick="switchTab('keys', this)">
+    <div class="nav-icon">🔑</div>
+    <div class="nav-label">Ключи</div>
+  </div>
+  <div class="nav-item" id="nav-balance" onclick="switchTab('balance', this)">
+    <div class="nav-icon">💳</div>
+    <div class="nav-label">Баланс</div>
+  </div>
+  <div class="nav-item" onclick="openSupport()">
+    <div class="nav-icon">💬</div>
+    <div class="nav-label">Поддержка</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const tg = window.Telegram?.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+
+// Тема
+const themeBtn = document.getElementById('themeBtn');
+function applyTheme(dark) {
+  document.body.classList.toggle('dark', dark);
+  themeBtn.textContent = dark ? '☀' : '☾';
+}
+applyTheme(tg?.colorScheme === 'dark');
+themeBtn.onclick = () => {
+  applyTheme(!document.body.classList.contains('dark'));
+  tg?.HapticFeedback?.impactOccurred('light');
+};
+
+// === Состояние ключей. Изначально ПУСТО ===
+let keys = [];
+
+function dateAfterMonths(months) {
+  const d = new Date();
+  d.setMonth(d.getMonth() + months);
+  return d.toLocaleDateString('ru-RU');
+}
+
+function renderKeys() {
+  const list = document.getElementById('keys-list');
+  const badge = document.getElementById('statusBadge');
+
+  if (!keys.length) {
+    badge.style.display = 'none';
+    list.innerHTML = `
+      <div class="empty">
+        <div class="empty-icon">🔐</div>
+        <div class="empty-text">Нет действительных ключей</div>
+        <div class="empty-sub">У вас пока нет активной подписки.<br>Оформите тариф во вкладке «Баланс».</div>
+        <button class="empty-btn" onclick="goToBalance()">Перейти к тарифам</button>
+      </div>`;
+    return;
+  }
+
+  badge.style.display = '';
+  badge.textContent = '● Активен';
+
+  list.innerHTML = keys.map(k => `
+    <div class="key-card">
+      <div class="key-card-header">
+        <div class="key-name">${k.name}</div>
+        <div class="key-status">
+          <div class="dot ${k.active ? 'green' : 'red'}"></div>
+          ${k.active ? 'Активен' : 'Неактивен'}
+        </div>
+      </div>
+      <div class="key-url">${k.url}</div>
+      <div class="key-actions">
+        <button class="btn btn-copy" onclick="copyKey('${k.url}')">📋 Скопировать</button>
+        <button class="btn btn-connect" onclick="showToast('Открой happ и вставь ключ')">⚡ Подключить</button>
+      </div>
+      <div class="key-expires">
+        <div class="key-expires-text">Действует до</div>
+        <div class="key-expires-date">${k.expires}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function copyKey(url) {
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(url).then(() => showToast('Ключ скопирован ✓'));
+  } else {
+    const el = document.createElement('textarea');
+    el.value = url; document.body.appendChild(el); el.select();
+    document.execCommand('copy'); document.body.removeChild(el);
+    showToast('Ключ скопирован ✓');
+  }
+  tg?.HapticFeedback?.impactOccurred('light');
+}
+
+function switchTab(name, el) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  el.classList.add('active');
+  tg?.HapticFeedback?.selectionChanged();
+}
+
+function goToBalance() {
+  switchTab('balance', document.getElementById('nav-balance'));
+}
+
+let selectedPlan = null;
+function selectPlan(el, months, pricePerMonth) {
+  document.querySelectorAll('.plan-card').forEach(p => p.classList.remove('selected'));
+  el.classList.add('selected');
+  const total = months === 3 ? 240 : pricePerMonth * months;
+  selectedPlan = { months, total };
+  const btn = document.getElementById('buy-btn');
+  btn.disabled = false;
+  btn.textContent = `Оплатить ${total}₽`;
+  tg?.HapticFeedback?.selectionChanged();
+}
+
+function buy() {
+  if (!selectedPlan) return;
+  tg?.HapticFeedback?.impactOccurred('medium');
+
+  // Здесь должна быть реальная оплата через бота.
+  // После успешной оплаты — создаём ключ:
+  const expires = dateAfterMonths(selectedPlan.months);
+  keys = [{
+    name: "XexWay • Основной",
+    url: "vless://uuid@your-server.com:443?security=tls&type=ws&path=/xex#XexWay-Main",
+    active: true,
+    expires
+  }];
+
+  document.getElementById('sub-expire').textContent = expires;
+  document.getElementById('sub-status').textContent = 'Активна';
+
+  renderKeys();
+  showToast('Подписка оформлена ✓');
+
+  setTimeout(() => switchTab('keys', document.getElementById('nav-keys')), 600);
+}
+
+function openSupport() {
+  if (tg) tg.openTelegramLink('https://t.me/your_admin');
+  else showToast('Напишите @your_admin');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+renderKeys();
+</script>
+</body>
+</html>
